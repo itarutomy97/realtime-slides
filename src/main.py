@@ -26,13 +26,17 @@ WS_SERVER = os.getenv("WS_SERVER", "ws://localhost:3000")
 class RealtimeSlidesPipeline:
     """リアルタイムスライド生成パイプライン"""
 
-    def __init__(self):
+    def __init__(self, enable_images: bool = True):
         self.stt = GroqSTT()
         self.llm = SlideGenerator()
         self.image_gen = FLUXGenerator()
+        self.enable_images = enable_images and self.image_gen.enabled
         self.ws: Optional[websockets.WebSocketClientProtocol] = None
         self.context = []
         self.is_running = False
+
+        if enable_images and not self.image_gen.enabled:
+            print("⚠️  画像生成は無効です（FAL_API_KEY未設定）")
 
     async def connect_websocket(self):
         """WebSocketサーバーに接続"""
@@ -89,17 +93,17 @@ class RealtimeSlidesPipeline:
         if len(self.context) > 5:
             self.context.pop(0)
 
-        # 画像生成（並列実行）
-        if "image_prompt" in slide_data.get("data", {}):
+        # 画像生成（オプション）
+        if self.enable_images and "image_prompt" in slide_data.get("data", {}):
             print("🎨 画像生成中...")
             image_prompt = slide_data["data"]["image_prompt"]
             image_url = self.image_gen.generate_from_slide_data(image_prompt)
 
             if image_url:
                 slide_data["data"]["image_url"] = image_url
-                print(f"✅ 画像生成完了: {image_url}")
+                print(f"✅ 画像生成完了")
             else:
-                print("⚠️ 画像生成スキップ")
+                print("⚠️ 画像生成スキップ（プレースホルダー使用）")
 
         return slide_data
 
@@ -167,9 +171,11 @@ def main():
     parser.add_argument("--duration", type=float, default=5.0, help="Recording duration per cycle (seconds)")
     parser.add_argument("--max", type=int, default=0, help="Max iterations (0 for infinite)")
     parser.add_argument("--once", action="store_true", help="Run once and exit")
+    parser.add_argument("--no-images", action="store_true", help="Disable image generation")
     args = parser.parse_args()
 
-    pipeline = RealtimeSlidesPipeline()
+    enable_images = not args.no_images
+    pipeline = RealtimeSlidesPipeline(enable_images=enable_images)
 
     if args.once:
         # 単発実行
