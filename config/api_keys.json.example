@@ -1,0 +1,15 @@
+{
+  "groq": {
+    "api_key": "your-groq-api-key-here",
+    "base_url": "https://api.groq.com/openai/v1"
+  },
+  "fal": {
+    "api_key": "your-fal-api-key-here",
+    "base_url": "https://queue.fal.run/fal-ai/flux-schnell"
+  },
+  "models": {
+    "stt": "whisper-large-v3-turbo",
+    "llm": "llama-3.3-70b-versatile",
+    "image": "fal-ai/flux-schnell"
+  }
+}
